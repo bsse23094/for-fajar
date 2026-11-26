@@ -1,9 +1,9 @@
 /**
- * app.js - Pure 3D Flower & Effects Controller
+ * app.js - Pure 3D Sunflower & Effects Controller for Fajar
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Initialize 3D Flower Scene
+  // 1. Initialize 3D Sunflower Scene
   const flower = new FlowerScene("flower-canvas-container");
   window.flowerApp = flower;
 
@@ -50,6 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const bloomSlider = document.getElementById("bloom-slider");
   const quickBloomBtn = document.getElementById("quick-bloom-btn");
   const waterBtn = document.getElementById("water-flower-btn");
+  const sunburstBtn = document.getElementById("sunburst-btn");
   const pluckBtn = document.getElementById("pluck-petal-btn");
   const paletteButtons = document.querySelectorAll(".palette-chip");
 
@@ -67,53 +68,64 @@ document.addEventListener("DOMContentLoaded", () => {
       const target = isClosed ? 1.0 : 0.05;
       flower.setBloomProgress(target, 1.4);
       if (bloomSlider) bloomSlider.value = target;
-      quickBloomBtn.textContent = isClosed ? "🌸 Full Bloom" : "🌱 Close Bud";
+      quickBloomBtn.textContent = isClosed ? "🌻 Full Bloom" : "🌱 Close Bud";
       setTimeout(() => {
-        quickBloomBtn.textContent = target > 0.5 ? "🌱 Close Bud" : "🌸 Full Bloom";
+        quickBloomBtn.textContent = target > 0.5 ? "🌱 Close Bud" : "🌻 Full Bloom";
       }, 1400);
     });
   }
 
-  // --- Water Flower Action ---
+  // --- Water Sunflower Action ---
   if (waterBtn) {
     waterBtn.addEventListener("click", () => {
       sound.playWaterChime();
       flower.triggerWatering();
       if (bloomSlider) bloomSlider.value = 1.0;
-      triggerConfettiBurst(waterBtn, ["#90e0ef", "#00b4d8", "#e0aaff", "#ffffff"]);
-      showToast("💧 Refreshed & blooming.");
+      triggerConfettiBurst(waterBtn, ["#90e0ef", "#00b4d8", "#ffe066", "#ffffff"]);
+      showToast("💧 Refreshed & shining.");
+    });
+  }
+
+  // --- Sunburst Golden Wave Action ---
+  if (sunburstBtn) {
+    sunburstBtn.addEventListener("click", () => {
+      sound.playSunburstChord();
+      flower.triggerSunburst();
+      if (bloomSlider) bloomSlider.value = 1.0;
+      triggerConfettiBurst(sunburstBtn, ["#ffc300", "#ffd60a", "#ffaa00", "#fff3b0"]);
+      showToast("☀️ Pure sunshine.");
     });
   }
 
   // --- Petal Pluck (Pure Visual Animation & Chime, No Popups) ---
   if (pluckBtn) {
     pluckBtn.addEventListener("click", () => {
-      sound.playPop(620);
+      sound.playPetalNote();
       flower.pluckPetal(() => {
-        sound.playChime();
+        sound.playChime([523.25, 659.25, 783.99, 1046.5]);
         if (window.confetti) {
           confetti({
             particleCount: 25,
             spread: 50,
             origin: { y: 0.7 },
-            colors: ["#ff758f", "#ffb3c1", "#ffd166", "#e0aaff"]
+            colors: ["#ffc300", "#ffd60a", "#ffe066", "#ffffff"]
           });
         }
       });
     });
   }
 
-  // Direct click on 3D flower petals triggers petal pluck or chime sparkle
+  // Direct tap on 3D sunflower petals or seed center triggers musical sparkle + petal flutter
   window.addEventListener("flower-clicked", () => {
-    sound.playPop(700);
+    sound.playPetalNote();
     flower.pluckPetal(() => {
-      sound.playChime();
+      sound.playChime([587.33, 739.99, 880.0, 1174.66]);
       if (window.confetti) {
         confetti({
           particleCount: 20,
           spread: 45,
           origin: { y: 0.65 },
-          colors: ["#ff758f", "#ffd166", "#ffffff"]
+          colors: ["#ffc300", "#ffe066", "#ffffff"]
         });
       }
     });
@@ -130,23 +142,29 @@ document.addEventListener("DOMContentLoaded", () => {
       flower.setPalette(palette);
 
       const palObj = flower.palettes[palette];
-      if (palObj && palObj.bgGradient) {
-        document.body.style.setProperty("--bg-gradient-top", palObj.bgGradient[0]);
-        document.body.style.setProperty("--bg-gradient-mid", palObj.bgGradient[1]);
-        document.body.style.setProperty("--bg-gradient-bot", palObj.bgGradient[2]);
+      if (palObj) {
+        if (palObj.bgGradient) {
+          document.body.style.setProperty("--bg-gradient-top", palObj.bgGradient[0]);
+          document.body.style.setProperty("--bg-gradient-mid", palObj.bgGradient[1]);
+          document.body.style.setProperty("--bg-gradient-bot", palObj.bgGradient[2]);
+        }
+        if (palObj.accentHex) {
+          document.documentElement.style.setProperty("--accent-color", palObj.accentHex);
+          document.documentElement.style.setProperty("--accent-soft", palObj.accentHex);
+        }
       }
     });
   });
 
   // --- Utility: Confetti Burst ---
-  function triggerConfettiBurst(targetEl, colors = ["#ff6b8b", "#ffd166", "#90e0ef"]) {
+  function triggerConfettiBurst(targetEl, colors = ["#ffc300", "#ffd166", "#90e0ef"]) {
     if (!window.confetti) return;
     const rect = targetEl.getBoundingClientRect();
     const x = (rect.left + rect.width / 2) / window.innerWidth;
     const y = (rect.top + rect.height / 2) / window.innerHeight;
 
     confetti({
-      particleCount: 35,
+      particleCount: 32,
       spread: 55,
       origin: { x, y },
       colors: colors,
@@ -165,6 +183,6 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => {
       toast.classList.remove("show");
       setTimeout(() => toast.remove(), 400);
-    }, 2400);
+    }, 2200);
   }
 });

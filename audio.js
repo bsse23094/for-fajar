@@ -21,12 +21,10 @@ class SoundEngine {
 
     this.ctx = new AudioContext();
 
-    // Master gain
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
     this.masterGain.connect(this.ctx.destination);
 
-    // Lo-fi channel gain
     this.lofiGain = this.ctx.createGain();
     this.lofiGain.gain.setValueAtTime(0.25, this.ctx.currentTime);
     this.lofiGain.connect(this.masterGain);
@@ -53,9 +51,6 @@ class SoundEngine {
 
   // --- Sound Effects ---
 
-  /**
-   * Cute bouncy pop sound for buttons & boops
-   */
   playPop(freq = 440) {
     if (this.isMuted) return;
     this.ensureContext();
@@ -67,10 +62,10 @@ class SoundEngine {
     osc.type = "sine";
     const now = this.ctx.currentTime;
 
-    osc.frequency.setValueAtTime(freq * 1.5, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.7, now + 0.12);
+    osc.frequency.setValueAtTime(freq * 1.45, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.12);
 
-    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.setValueAtTime(0.24, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
     osc.connect(gain);
@@ -81,9 +76,40 @@ class SoundEngine {
   }
 
   /**
-   * Sparkling bell chime for petal pluck & achievements
+   * Gentle pentatonic kalimba/harp pluck when tapping petals
    */
-  playChime(notes = [523.25, 659.25, 783.99, 1046.50]) { // C5, E5, G5, C6
+  playPetalNote() {
+    if (this.isMuted) return;
+    this.ensureContext();
+    if (!this.ctx) return;
+
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    const freq = scale[Math.floor(Math.random() * scale.length)];
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const overtone = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = "sine";
+    overtone.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+    overtone.frequency.setValueAtTime(freq * 2, now);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+    osc.connect(gain);
+    overtone.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + 0.65);
+    overtone.stop(now + 0.65);
+  }
+
+  playChime(notes = [523.25, 659.25, 783.99, 1046.50]) {
     if (this.isMuted) return;
     this.ensureContext();
     if (!this.ctx) return;
@@ -97,7 +123,7 @@ class SoundEngine {
       osc.frequency.setValueAtTime(freq, now + idx * 0.08);
 
       const startTime = now + idx * 0.08;
-      gain.gain.setValueAtTime(0.18, startTime);
+      gain.gain.setValueAtTime(0.16, startTime);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.8);
 
       osc.connect(gain);
@@ -109,8 +135,42 @@ class SoundEngine {
   }
 
   /**
-   * Gentle water trickle chime for watering the flower
+   * Radiant golden Dmaj9 arpeggio for Sunburst effect
    */
+  playSunburstChord() {
+    if (this.isMuted) return;
+    this.ensureContext();
+    if (!this.ctx) return;
+
+    const notes = [293.66, 369.99, 440.00, 554.37, 659.25, 880.00];
+    const now = this.ctx.currentTime;
+
+    notes.forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(2800, now + 0.9);
+
+      const startTime = now + idx * 0.065;
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(0.14, startTime + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.8);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+
+      osc.start(startTime);
+      osc.stop(startTime + 1.8);
+    });
+  }
+
   playWaterChime() {
     if (this.isMuted) return;
     this.ensureContext();
@@ -138,15 +198,11 @@ class SoundEngine {
     });
   }
 
-  /**
-   * Warm plush chord for flower blooming
-   */
   playBloomChord() {
     if (this.isMuted) return;
     this.ensureContext();
     if (!this.ctx) return;
 
-    // Fmaj9: F3, A3, C4, E4, G4
     const chord = [174.61, 220.00, 261.63, 329.63, 392.00];
     const now = this.ctx.currentTime;
 
@@ -205,8 +261,6 @@ class SoundEngine {
   playLofiLoop() {
     if (!this.isLofiPlaying || !this.ctx) return;
 
-    // Cozy jazz lofi progression:
-    // Cmaj9 -> Am9 -> Dm9 -> G13 (in Hz)
     const progression = [
       [130.81, 196.00, 246.94, 293.66, 392.00], // Cmaj9
       [110.00, 164.81, 220.00, 261.63, 329.63], // Am9
@@ -218,11 +272,9 @@ class SoundEngine {
     this.currentChordIndex = (this.currentChordIndex + 1) % progression.length;
 
     const now = this.ctx.currentTime;
-    const chordDuration = 3.6; // seconds per chord
+    const chordDuration = 3.6;
 
-    // Play electric piano / Rhodes-like tone
     chord.forEach((freq, idx) => {
-      // Main fundamental oscillator
       const osc1 = this.ctx.createOscillator();
       const osc2 = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -232,14 +284,12 @@ class SoundEngine {
       osc2.type = "triangle";
 
       osc1.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq * 2, now); // soft 2nd harmonic
+      osc2.frequency.setValueAtTime(freq * 2, now);
 
-      // Warm low-pass filter for nostalgic muffled vintage vibe
       filter.type = "lowpass";
       filter.frequency.setValueAtTime(650, now);
       filter.Q.setValueAtTime(1.2, now);
 
-      // Stagger notes slightly like fingers brushing keys
       const strumm = idx * 0.04;
       const startTime = now + strumm;
 
@@ -258,7 +308,6 @@ class SoundEngine {
       osc2.stop(startTime + chordDuration);
     });
 
-    // Schedule next chord
     this.lofiTimer = setTimeout(() => {
       this.playLofiLoop();
     }, (chordDuration - 0.2) * 1000);
